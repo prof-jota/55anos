@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz: Legislação no Trabalho | 55 Anos 20 de Novembro</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <h1>Quiz Trabalhista</h1>
+    <p>55 Anos - Mostra 20 de Novembro</p>
+  </header>
+
+  <main>
+    <!-- Tela 1: Seleção do Quiz -->
+    <section id="quiz-selection" class="card">
+      <h2>Escolha o Tema:</h2>
+      <button onclick="startQuiz('clt')">Direitos Básicos (CLT)</button>
+      <button onclick="startQuiz('seguranca')">Segurança no Trabalho (EPIs)</button>
+      <button onclick="startQuiz('jovem')">Jovem Aprendiz e Estágio</button>
+    </section>
+
+    <!-- Tela 2: Área das Perguntas -->
+    <section id="quiz-container" class="card hidden">
+      <div id="question-text"></div>
+      <div id="options-container"></div>
+    </section>
+
+    <!-- Tela 3: Fim do Quiz e Envio de Pontuação -->
+    <section id="score-container" class="card hidden">
+      <h2>Quiz Concluído!</h2>
+      <p>Sua pontuação: <span id="final-score">0</span></p>
+      <input type="text" id="player-name" placeholder="Digite seu nome para o ranking">
+      <button onclick="submitScore()">Salvar Pontuação</button>
+    </section>
+
+    <!-- Tela 4: Ranking e Comentários -->
+    <section id="leaderboard-section" class="card">
+      <h2>Ranking dos Visitantes</h2>
+      <ol id="leaderboard-list"></ol>
+
+      <hr>
+
+      <h2>Mural de Comentários</h2>
+      <div id="comments-list"></div>
+      <input type="text" id="comment-input" placeholder="Deixe sua opinião sobre o estande...">
+      <button onclick="addComment()">Enviar Comentário</button>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
