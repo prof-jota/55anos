@@ -1,62 +1,87 @@
-const quizzes = {
-  clt: [
-    {
-      q: "Qual a carga horária máxima diária padrão pela CLT?",
-      options: ["6 horas", "8 horas", "10 horas"],
-      answer: 1
-    },
-    {
-      q: "O trabalhador tem direito a férias após quanto tempo de trabalho?",
-      options: ["6 meses", "12 meses", "24 meses"],
-      answer: 1
-    }
-  ]
-};
+const client = window.supabaseClient;
 
-let currentQuestions = [];
-let currentIndex = 0;
-let score = 0;
+// Ativa os escutadores assim que a página carrega
+window.addEventListener('load', () => {
+  fetchLeaderboard();
+  fetchComments();
+  subscribeRealtime();
+});
 
-function startQuiz(theme) {
-  currentQuestions = quizzes[theme];
-  currentIndex = 0;
-  score = 0;
-  
-  document.getElementById('quiz-selection').classList.add('hidden');
-  document.getElementById('quiz-container').classList.remove('hidden');
-  showQuestion();
+// 1. Salvar Pontuação
+async function submitScore() {
+  const nameInput = document.getElementById('player-name').value.trim();
+  if (!nameInput) return alert("Digite seu nome!");
+
+  const { error } = await client
+    .from('ranking')
+    .insert([{ nome: nameInput, pontos: score }]);
+
+  if (error) {
+    console.error("Erro ao salvar:", error);
+    return;
+  }
+
+  document.getElementById('score-container').classList.add('hidden');
+  document.getElementById('quiz-selection').classList.remove('hidden');
+  document.getElementById('player-name').value = '';
 }
 
-function showQuestion() {
-  const q = currentQuestions[currentIndex];
-  document.getElementById('question-text').innerText = q.q;
-  
-  const optionsDiv = document.getElementById('options-container');
-  optionsDiv.innerHTML = '';
+// 2. Buscar Ranking Atualizado
+async function fetchLeaderboard() {
+  const { data, error } = await client
+    .from('ranking')
+    .select('nome, pontos')
+    .order('pontos', { ascending: false })
+    .limit(10);
 
-  q.options.forEach((opt, index) => {
-    const btn = document.createElement('button');
-    btn.innerText = opt;
-    btn.onclick = () => selectOption(index);
-    optionsDiv.appendChild(btn);
+  if (error) return console.error(error);
+
+  const list = document.getElementById('leaderboard-list');
+  list.innerHTML = '';
+  data.forEach((item) => {
+    const li = document.createElement('li');
+    li.innerText = `${item.nome} — ${item.pontos} pts`;
+    list.appendChild(li);
   });
 }
 
-function selectOption(index) {
-  if (index === currentQuestions[currentIndex].answer) {
-    score += 10;
-  }
-  
-  currentIndex++;
-  if (currentIndex < currentQuestions.length) {
-    showQuestion();
-  } else {
-    finishQuiz();
-  }
+// 3. Salvar Comentário
+async function addComment() {
+  const input = document.getElementById('comment-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  const { error } = await client
+    .from('comentarios')
+    .insert([{ texto: text }]);
+
+  if (!error) input.value = '';
 }
 
-function finishQuiz() {
-  document.getElementById('quiz-container').classList.add('hidden');
-  document.getElementById('score-container').classList.remove('hidden');
-  document.getElementById('final-score').innerText = score;
+// 4. Buscar Comentários
+async function fetchComments() {
+  const { data, error } = await client
+    .from('comentarios')
+    .select('texto')
+    .order('created_at', { ascending: false })
+    .limit(20);
+
+  if (error) return console.error(error);
+
+  const container = document.getElementById('comments-list');
+  container.innerHTML = '';
+  data.forEach((item) => {
+    const p = document.createElement('p');
+    p.innerHTML = `<strong>Visitante:</strong> ${item.texto}`;
+    container.appendChild(p);
+  });
+}
+
+// 5. Escutar Mudanças em Tempo Real via WebSockets
+function subscribeRealtime() {
+  client
+    .channel('schema-db-changes')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ranking' }, () => fetchLeaderboard())
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'comentarios' }, () => fetchComments())
+    .subscribe();
 }
